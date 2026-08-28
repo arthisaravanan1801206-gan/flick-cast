@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flick Cast - AI Movie Rating Predictor</title>
+    <meta name="description" content="Predict IMDb ratings and get analytical justifications for any film using Google Gemini AI.">
+    
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Modern CSS Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-background"></div>
+
+    <div class="container">
+        <!-- Header / Branding -->
+        <header class="navbar">
+            <div class="logo">
+                <i class="fa-solid fa-clapperboard logo-icon"></i>
+                <span class="logo-text">FLICK <span class="accent-gold">CAST</span></span>
+                <span class="badge-ai">AI ENGINE</span>
+            </div>
+            <div class="subtitle">IMDb Rating Predictor & Box Office Analytics</div>
+        </header>
+
+        <!-- Main Workspace Grid -->
+        <main class="main-grid">
+            <!-- Left Column: Form & Presets -->
+            <section class="left-panel">
+                
+                <!-- Quick Preset Selector -->
+                <div class="card glass-card">
+                    <div class="card-header">
+                        <i class="fa-solid fa-bolt icon-gold"></i>
+                        <h2>Quick Presets</h2>
+                    </div>
+                    <p class="card-desc">Click any featured movie to auto-fill metadata:</p>
+                    <div id="presets-container" class="preset-buttons-grid">
+                        <button class="btn-preset active" onclick="loadPreset('oppenheimer')">
+                            <span class="preset-title">Oppenheimer</span>
+                            <span class="preset-dir">C. Nolan</span>
+                        </button>
+                        <button class="btn-preset" onclick="loadPreset('dune2')">
+                            <span class="preset-title">Dune: Part Two</span>
+                            <span class="preset-dir">D. Villeneuve</span>
+                        </button>
+                        <button class="btn-preset" onclick="loadPreset('spiderverse')">
+                            <span class="preset-title">Spider-Verse</span>
+                            <span class="preset-dir">J. Dos Santos</span>
+                        </button>
+                        <button class="btn-preset" onclick="loadPreset('morbius')">
+                            <span class="preset-title">Morbius</span>
+                            <span class="preset-dir">D. Espinosa</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Custom Input Form -->
+                <div class="card glass-card">
+                    <div class="card-header">
+                        <i class="fa-solid fa-film icon-cyan"></i>
+                        <h2>Movie Metadata</h2>
+                    </div>
+                    
+                    <form id="movie-form" onsubmit="handleFormSubmit(event)">
+                        <div class="form-group">
+                            <label for="title"><i class="fa-solid fa-heading"></i> Movie Title</label>
+                            <input type="text" id="title" required placeholder="e.g. Inception">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group half">
+                                <label for="director"><i class="fa-solid fa-user-ninja"></i> Director</label>
+                                <input type="text" id="director" required placeholder="e.g. Christopher Nolan">
+                            </div>
+                            <div class="form-group half">
+                                <label for="genre"><i class="fa-solid fa-masks-theater"></i> Genres (comma separated)</label>
+                                <input type="text" id="genre" required placeholder="Action, Sci-Fi, Thriller">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="lead_cast"><i class="fa-solid fa-users"></i> Lead Cast (comma separated)</label>
+                            <input type="text" id="lead_cast" required placeholder="Leonardo DiCaprio, Joseph Gordon-Levitt">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group half">
+                                <label for="budget_millions"><i class="fa-solid fa-dollar-sign"></i> Budget (USD $ Millions)</label>
+                                <input type="number" step="0.1" min="0" id="budget_millions" required placeholder="160">
+                            </div>
+                            <div class="form-group half">
+                                <label for="duration_minutes"><i class="fa-solid fa-clock"></i> Duration (Minutes)</label>
+                                <input type="number" min="1" id="duration_minutes" required placeholder="148">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="plot_logline"><i class="fa-solid fa-align-left"></i> Plot Logline</label>
+                            <textarea id="plot_logline" rows="3" required placeholder="A thief who steals corporate secrets through dream-sharing technology is tasked with planting an idea into a CEO's mind."></textarea>
+                        </div>
+
+                        <button type="submit" id="btn-predict" class="btn-primary">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Predict IMDb Rating
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Right Column: Rating Results & Analytical Justification -->
+            <section class="right-panel">
+                
+                <!-- Initial Empty State -->
+                <div id="result-placeholder" class="card glass-card placeholder-card">
+                    <div class="placeholder-content">
+                        <i class="fa-solid fa-chart-line placeholder-icon"></i>
+                        <h3>AI Prediction Ready</h3>
+                        <p>Select a preset or fill out the movie metadata on the left to generate an instant IMDb rating prediction.</p>
+                    </div>
+                </div>
+
+                <!-- Loading Overlay -->
+                <div id="loading-state" class="card glass-card loading-card hidden">
+                    <div class="spinner-glow"></div>
+                    <h3>Gemini AI Analyzing Film Metadata...</h3>
+                    <p>Evaluating historical director metrics, cast draw, budget efficiency & plot depth.</p>
+                </div>
+
+                <!-- Rating Result Card -->
+                <div id="result-card" class="card glass-card result-card hidden">
+                    <!-- Rating Score Header -->
+                    <div class="score-header">
+                        <div class="score-dial-wrapper">
+                            <div class="rating-circle">
+                                <span id="res-score" class="score-number">8.8</span>
+                                <span class="score-max">/ 10</span>
+                            </div>
+                        </div>
+                        <div class="score-meta">
+                            <div class="imdb-badge"><i class="fa-solid fa-star"></i> PREDICTED IMDb RATING</div>
+                            <h2 id="res-title" class="res-movie-title">Oppenheimer</h2>
+                            <div class="res-sub-meta">
+                                <span id="res-director"><i class="fa-solid fa-video"></i> Christopher Nolan</span>
+                                <span id="res-confidence" class="confidence-tag high"><i class="fa-solid fa-shield-halved"></i> High Confidence</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="divider">
+
+                    <!-- Analytical Justification -->
+                    <div class="res-section">
+                        <h3><i class="fa-solid fa-brain icon-gold"></i> Analytical Justification</h3>
+                        <p id="res-justification" class="justification-text">Loading analysis...</p>
+                    </div>
+
+                    <!-- Key Strengths & Risks -->
+                    <div class="strengths-risks-grid">
+                        <div class="factor-block strength-block">
+                            <h4><i class="fa-solid fa-circle-check icon-green"></i> Key Strengths</h4>
+                            <ul id="res-strengths" class="factor-list"></ul>
+                        </div>
+                        <div class="factor-block risk-block">
+                            <h4><i class="fa-solid fa-triangle-exclamation icon-amber"></i> Key Risks</h4>
+                            <ul id="res-risks" class="factor-list"></ul>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <footer>
+            <p>Flick Cast © 2026 • Powered by <strong>Google Gemini 3.6 Flash</strong> & Python Flask</p>
+        </footer>
+    </div>
+
+    <!-- Frontend JavaScript -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
